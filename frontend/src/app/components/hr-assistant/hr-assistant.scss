@@ -17,6 +17,25 @@
   margin-bottom: 20px;
 }
 
+.mode-switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mode-switch button {
+  margin-top: 0;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+.mode-switch button.active {
+  color: #ffffff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
 textarea {
   width: 100%;
   box-sizing: border-box;

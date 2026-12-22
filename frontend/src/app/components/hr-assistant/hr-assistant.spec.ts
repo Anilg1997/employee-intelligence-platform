@@ -49,4 +49,19 @@ describe('HrAssistant', () => {
     expect(component.loading).toBe(false);
     expect(component.errorMessage).toContain('Unable to get an answer');
   });
+
+  it('runs the tool-enabled agent in agent mode', () => {
+    component.setMode('agent');
+    component.question = 'What evidence should HR review for employee 1?';
+    component.askQuestion();
+    const request = http.expectOne(req => req.url.endsWith('/api/agent/ask'));
+    expect(request.request.body).toEqual({ question: 'What evidence should HR review for employee 1?' });
+    request.flush({
+      question: 'What evidence should HR review for employee 1?',
+      answer: 'Review the employee profile and attrition evidence with HR oversight.'
+    });
+
+    expect(component.loading).toBe(false);
+    expect(component.agentAnswer).toContain('HR oversight');
+  });
 });

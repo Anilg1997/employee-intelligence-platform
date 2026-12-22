@@ -10,6 +10,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/agent")
 public class EmployeeAiAgentController {
+    private static final int MAX_QUESTION_LENGTH = 2_000;
 
     private final EmployeeAiAgent employeeAiAgent;
 
@@ -28,6 +29,12 @@ public class EmployeeAiAgentController {
             throw new IllegalArgumentException(
                     "The question field is required."
             );
+        }
+        if (question.length() > MAX_QUESTION_LENGTH) {
+            throw new IllegalArgumentException("The question exceeds the maximum length.");
+        }
+        if (question.chars().anyMatch(character -> character < 32 && character != '\n' && character != '\r' && character != '\t')) {
+            throw new IllegalArgumentException("The question contains invalid control characters.");
         }
 
         String answer = employeeAiAgent.ask(question);

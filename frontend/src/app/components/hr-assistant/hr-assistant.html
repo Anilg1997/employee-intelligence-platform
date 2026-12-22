@@ -3,8 +3,13 @@
   <h2>HR Assistant</h2>
 
   <p class="description">
-    Ask questions about company HR policies and procedures.
+    Ask grounded policy questions or use the tool-enabled HR agent.
   </p>
+
+  <div class="mode-switch" role="group" aria-label="Assistant mode">
+    <button type="button" [class.active]="mode === 'rag'" [attr.aria-pressed]="mode === 'rag'" (click)="setMode('rag')">Policy search</button>
+    <button type="button" [class.active]="mode === 'agent'" [attr.aria-pressed]="mode === 'agent'" (click)="setMode('agent')">AI agent</button>
+  </div>
 
   <form (ngSubmit)="askQuestion()">
 
@@ -20,7 +25,7 @@
       type="submit"
       [disabled]="loading || !question.trim()">
 
-      {{ loading ? 'Searching HR policies...' : 'Ask HR Assistant' }}
+      {{ loading ? (mode === 'agent' ? 'Running AI agent...' : 'Searching HR policies...') : (mode === 'agent' ? 'Ask AI Agent' : 'Ask HR Assistant') }}
 
     </button>
 
@@ -61,6 +66,13 @@
 
           </div>
 
+        }
+
+        @if (agentAnswer) {
+          <div class="answer-card">
+            <h3>Agent answer</h3>
+            <p>{{ agentAnswer }}</p>
+          </div>
         }
 
       </div>
