@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class MlPredictionRequest {
 
@@ -181,6 +183,41 @@ public class MlPredictionRequest {
     @Max(17)
     @JsonProperty("YearsWithCurrManager")
     private Integer yearsWithCurrManager;
+
+    public Map<String, Object> features() {
+        Map<String, Object> features = new LinkedHashMap<>();
+        features.put("Age", age);
+        features.put("BusinessTravel", businessTravel);
+        features.put("DailyRate", dailyRate);
+        features.put("Department", department);
+        features.put("DistanceFromHome", distanceFromHome);
+        features.put("Education", education);
+        features.put("EducationField", educationField);
+        features.put("EnvironmentSatisfaction", environmentSatisfaction);
+        features.put("Gender", gender);
+        features.put("HourlyRate", hourlyRate);
+        features.put("JobInvolvement", jobInvolvement);
+        features.put("JobLevel", jobLevel);
+        features.put("JobRole", jobRole);
+        features.put("JobSatisfaction", jobSatisfaction);
+        features.put("MaritalStatus", maritalStatus);
+        features.put("MonthlyIncome", monthlyIncome);
+        features.put("MonthlyRate", monthlyRate);
+        features.put("NumCompaniesWorked", numCompaniesWorked);
+        features.put("OverTime", overTime);
+        features.put("PercentSalaryHike", percentSalaryHike);
+        features.put("PerformanceRating", performanceRating);
+        features.put("RelationshipSatisfaction", relationshipSatisfaction);
+        features.put("StockOptionLevel", stockOptionLevel);
+        features.put("TotalWorkingYears", totalWorkingYears);
+        features.put("TrainingTimesLastYear", trainingTimesLastYear);
+        features.put("WorkLifeBalance", workLifeBalance);
+        features.put("YearsAtCompany", yearsAtCompany);
+        features.put("YearsInCurrentRole", yearsInCurrentRole);
+        features.put("YearsSinceLastPromotion", yearsSinceLastPromotion);
+        features.put("YearsWithCurrManager", yearsWithCurrManager);
+        return features;
+    }
 
 
     // Getters and Setters

@@ -18,10 +18,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClient;
 import io.micrometer.core.instrument.MeterRegistry;
 import static com.employeeintelligence.observability.MetricsSupport.increment;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 
 @Service
 public class MlPredictionService {
@@ -33,6 +36,10 @@ public class MlPredictionService {
     private static final Set<String> PROMOTION_RULES = Set.of("tenure", "time_since_promotion", "performance", "level_headroom");
 
     private final RestClient restClient;
+    private final HttpClient mlHttpClient;
+    private final ObjectMapper objectMapper;
+    private final URI mlServiceUri;
+    private final Duration mlReadTimeout;
 
     @Autowired
     public MlPredictionService(
@@ -43,6 +50,7 @@ public class MlPredictionService {
             throw new IllegalArgumentException("ML service timeouts must be positive");
         }
         HttpClient httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(connectTimeoutMs))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
@@ -51,25 +59,47 @@ public class MlPredictionService {
                 .baseUrl(mlServiceUrl)
                 .requestFactory(requestFactory)
                 .build();
+        this.mlHttpClient = httpClient;
+        this.objectMapper = new ObjectMapper();
+        this.mlServiceUri = URI.create(mlServiceUrl.replaceAll("/+$", "") );
+        this.mlReadTimeout = Duration.ofMillis(readTimeoutMs);
     }
 
     // Constructor used for unit testing
     MlPredictionService(RestClient restClient) {
         this.restClient = restClient;
+        this.mlHttpClient = null;
+        this.objectMapper = null;
+        this.mlServiceUri = null;
+        this.mlReadTimeout = null;
+    }
+
+    private <T> T postJson(String path, Object body, Class<T> responseType) throws Exception {
+        if (mlHttpClient == null) {
+            return restClient.post().uri(path).contentType(MediaType.APPLICATION_JSON)
+                    .body(body).retrieve().body(responseType);
+        }
+        byte[] payload = objectMapper.writeValueAsBytes(body);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(mlServiceUri + path))
+                .timeout(mlReadTimeout)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
+                .build();
+        HttpResponse<String> response = mlHttpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new java.io.IOException("ML upstream returned " + response.statusCode() + ": " + response.body());
+        }
+        return objectMapper.readValue(response.body(), responseType);
     }
 
     public MlPredictionResponse predict(MlPredictionRequest request) {
         increment(meterRegistry, "platform.ml.requests", "model", "attrition");
         try {
-            MlPredictionResponse response = restClient.post()
-                    .uri("/predict")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(MlPredictionResponse.class);
+            MlPredictionResponse response = postJson("/predict", request, MlPredictionResponse.class);
             validate(response);
             return response;
-        } catch (RestClientException exception) {
+        } catch (Exception exception) {
             increment(meterRegistry, "platform.ml.failures", "model", "attrition", "reason", "upstream");
             throw new MlServiceException("Attrition prediction service unavailable", exception);
         }
@@ -98,11 +128,10 @@ public class MlPredictionService {
     public SalaryPredictionResponse predictSalary(SalaryPredictionRequest request) {
         increment(meterRegistry, "platform.ml.requests", "model", "salary");
         try {
-            SalaryPredictionResponse response = restClient.post().uri("/predict/salary").contentType(MediaType.APPLICATION_JSON)
-                    .body(request).retrieve().body(SalaryPredictionResponse.class);
+            SalaryPredictionResponse response = postJson("/predict/salary", request, SalaryPredictionResponse.class);
             validateSalary(response);
             return response;
-        } catch (RestClientException exception) {
+        } catch (Exception exception) {
             increment(meterRegistry, "platform.ml.failures", "model", "salary", "reason", "upstream");
             throw new MlServiceException("Salary prediction service unavailable", exception);
         }
@@ -133,11 +162,10 @@ public class MlPredictionService {
         Set<String> expected = Set.of("Age", "BusinessTravel", "DailyRate", "Department", "DistanceFromHome", "Education", "EducationField", "EnvironmentSatisfaction", "Gender", "HourlyRate", "JobInvolvement", "JobLevel", "JobRole", "JobSatisfaction", "MaritalStatus", "MonthlyIncome", "MonthlyRate", "NumCompaniesWorked", "OverTime", "PercentSalaryHike", "RelationshipSatisfaction", "StockOptionLevel", "TotalWorkingYears", "TrainingTimesLastYear", "WorkLifeBalance", "YearsAtCompany", "YearsInCurrentRole", "YearsSinceLastPromotion", "YearsWithCurrManager");
         if (request == null || !request.features().keySet().equals(expected)) throw new MlServiceException("Invalid performance prediction request", null);
         try {
-            PerformancePredictionResponse response = restClient.post().uri("/predict/performance").contentType(MediaType.APPLICATION_JSON)
-                    .body(request.features()).retrieve().body(PerformancePredictionResponse.class);
+            PerformancePredictionResponse response = postJson("/predict/performance", request.features(), PerformancePredictionResponse.class);
             validatePerformance(response);
             return response;
-        } catch (RestClientException exception) {
+        } catch (Exception exception) {
             increment(meterRegistry, "platform.ml.failures", "model", "performance", "reason", "upstream");
             throw new MlServiceException("Performance prediction service unavailable", exception);
         }
@@ -147,11 +175,10 @@ public class MlPredictionService {
     public PerformancePredictionResponse predictPerformance(Map<String, Object> request) {
         increment(meterRegistry, "platform.ml.requests", "model", "performance");
         try {
-            PerformancePredictionResponse response = restClient.post().uri("/predict/performance").contentType(MediaType.APPLICATION_JSON)
-                    .body(request).retrieve().body(PerformancePredictionResponse.class);
+            PerformancePredictionResponse response = postJson("/predict/performance", request, PerformancePredictionResponse.class);
             validatePerformance(response);
             return response;
-        } catch (RestClientException exception) {
+        } catch (Exception exception) {
             increment(meterRegistry, "platform.ml.failures", "model", "performance", "reason", "upstream");
             throw new MlServiceException("Performance prediction service unavailable", exception);
         }
@@ -183,11 +210,10 @@ public class MlPredictionService {
         if (request == null || !request.keySet().equals(PROMOTION_FEATURES))
             throw new MlServiceException("Invalid promotion prediction request", null);
         try {
-            PromotionPredictionResponse response = restClient.post().uri("/predict/promotion").contentType(MediaType.APPLICATION_JSON)
-                    .body(request).retrieve().body(PromotionPredictionResponse.class);
+            PromotionPredictionResponse response = postJson("/predict/promotion", request, PromotionPredictionResponse.class);
             validatePromotion(response);
             return response;
-        } catch (RestClientException exception) {
+        } catch (Exception exception) {
             increment(meterRegistry, "platform.ml.failures", "model", "promotion", "reason", "upstream");
             throw new MlServiceException("Promotion prediction service unavailable", exception);
         }

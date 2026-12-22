@@ -13,24 +13,52 @@ import com.employeeintelligence.api.exception.EmployeeNotFoundException;
 import com.employeeintelligence.api.dto.AttritionRiskResponse;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.RestClientResponseException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 @Service
 public class EmployeeAiService {
+    private static final Logger logger = LoggerFactory.getLogger(EmployeeAiService.class);
 
     private final EmployeeRepository employeeRepository;
     private final TenantContext tenantContext;
-    private final RestClient mlRestClient;
+    private final HttpClient mlHttpClient;
+    private final ObjectMapper objectMapper;
+    private final URI mlServiceUri;
+    private final Duration mlReadTimeout;
 
     public EmployeeAiService(
             EmployeeRepository employeeRepository,
             RestClient.Builder restClientBuilder,
-            @Value("${ml.service.url:http://127.0.0.1:8000}") String mlServiceUrl, TenantContext tenantContext) {
+            @Value("${ml.service.url:http://127.0.0.1:8000}") String mlServiceUrl,
+            @Value("${ml.service.connect-timeout-ms:2000}") int connectTimeoutMs,
+            @Value("${ml.service.read-timeout-ms:5000}") int readTimeoutMs,
+            TenantContext tenantContext) {
 
         this.employeeRepository = employeeRepository;
         this.tenantContext = tenantContext;
-
-        this.mlRestClient = restClientBuilder
-                .baseUrl(mlServiceUrl)
+        if (connectTimeoutMs <= 0 || readTimeoutMs <= 0) {
+            throw new IllegalArgumentException("ML service timeouts must be positive");
+        }
+        HttpClient httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofMillis(connectTimeoutMs))
                 .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
+
+        this.mlHttpClient = httpClient;
+        this.objectMapper = new ObjectMapper();
+        this.mlServiceUri = URI.create(mlServiceUrl.replaceAll("/+$", "") + "/predict");
+        this.mlReadTimeout = Duration.ofMillis(readTimeoutMs);
     }
 
     public Employee getEmployee(Long employeeId) {
@@ -87,19 +115,22 @@ public class EmployeeAiService {
         );
 
         try {
-
-            return mlRestClient.post()
-                    .uri("/predict")
-                    .body(request)
-                    .retrieve()
-                    .body(MlPredictionResponse.class);
-
+            byte[] payload = objectMapper.writeValueAsBytes(request.features());
+            HttpRequest httpRequest = HttpRequest.newBuilder(mlServiceUri)
+                    .timeout(mlReadTimeout)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
+                    .build();
+            HttpResponse<String> response = mlHttpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                logger.error("ML prediction upstream returned {}: {}", response.statusCode(), response.body());
+                throw new MlServiceException("ML prediction service is unavailable", null);
+            }
+            return objectMapper.readValue(response.body(), MlPredictionResponse.class);
         } catch (Exception exception) {
-
-           throw new MlServiceException(
-        "ML prediction service is unavailable",
-        exception
-);
+            logger.error("ML prediction upstream call failed", exception);
+            throw new MlServiceException("ML prediction service is unavailable", exception);
         }
     }
     public AttritionRiskResponse assessRisk(Long employeeId) {
