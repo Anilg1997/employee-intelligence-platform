@@ -21,7 +21,7 @@ public class EmployeeAiAgentConfig {
             AttritionRiskTool attritionRiskTool,
             HrPolicyTool hrPolicyTool,
             @Value("${agent.execution.max-tool-calls:8}") int maxToolCalls,
-            @Value("${agent.execution.timeout-seconds:30}") long timeoutSeconds) {
+            @Value("${agent.execution.timeout-seconds:120}") long timeoutSeconds) {
 
         return new EmployeeAiAgent(
                 chatModel,

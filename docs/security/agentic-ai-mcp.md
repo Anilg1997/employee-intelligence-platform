@@ -1,7 +1,7 @@
 # Bounded agent and MCP security
 
 Agent requests are bounded by `agent.execution.max-tool-calls` (default 8) and
-`agent.execution.timeout-seconds` (default 30, capped at 120). Each backend
+`agent.execution.timeout-seconds` (default 120, capped at 120). Each backend
 agent tool checks the authenticated Spring role and records an
 `AGENT_TOOL_CALL` audit event with the tool, subject, result, and correlation
 context. Demo mode retains the existing local-development behavior; deployments

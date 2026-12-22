@@ -1,6 +1,6 @@
 # Local AI, RAG, and MCP setup
 
-**Status: In progress** for existing Spring/LangChain4j, Ollama, PostgreSQL/pgvector, and Python MCP code. A local inference path is configured; full quality, identity propagation, tool authorization, and production readiness are not verified.
+**Status: Locally verified in bounded scope.** Spring/LangChain4j, Ollama, PostgreSQL/pgvector, RAG, and MCP start through local/Compose processes. Live RAG answers and MCP HR tool access pass. Full quality, per-caller MCP identity, adversarial security, and production readiness remain incomplete.
 
 ## Ollama
 
@@ -13,6 +13,15 @@ ollama list
 ```
 
 For a host-installed runtime, Spring's default base URL is `http://localhost:11434`. In Compose, the backend defaults to `http://host.docker.internal:11434`. To use the optional container, set `OLLAMA_BASE_URL=http://ollama:11434` in the ignored `.env`, then run `docker compose --profile ai up -d ollama`. Pull models manually with `docker compose exec ollama ollama pull llama3.2` and `... ollama pull nomic-embed-text`. Keep Ollama private; the optional profile publishes no host port.
+
+For cold agent/RAG demonstrations, warm Ollama once before presenting the UI:
+
+```powershell
+ollama run llama3.2 "Reply with ready"
+curl.exe -H "Content-Type: application/json" -d "{\"model\":\"nomic-embed-text\",\"prompt\":\"warm embedding\"}" http://127.0.0.1:11434/api/embeddings
+```
+
+The agent execution timeout defaults to 120 seconds through `AGENT_EXECUTION_TIMEOUT_SECONDS`; the tool-call budget defaults to 8.
 
 Model choice and memory needs depend on hardware. Verify compatible tags and available disk/RAM before downloading. No paid external AI API is required by the documented local setup.
 

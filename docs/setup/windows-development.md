@@ -1,6 +1,18 @@
 # Windows development setup
 
-**Status: Configured and verified in parts.** These commands preserve existing local files and persistent database volumes. Run long-lived processes in separate PowerShell terminals.
+**Status: Verified locally for the core Docker stack, ML, RAG, MCP, and frontend.** These commands preserve existing local files and persistent database volumes. Run long-lived processes in separate PowerShell terminals.
+
+## Verified local stack
+
+The core stack has been exercised with Docker Desktop, Java 21, Node 22, Python 3.12, Ollama `llama3.2`, and `nomic-embed-text`.
+
+```powershell
+docker compose up -d postgres ml-service backend
+docker compose --profile mcp up -d mcp-server
+docker compose ps
+```
+
+With the bundled data/import enabled in `.env`, startup imports 1,470 records and mounts model artifacts into the Spring backend. For an existing database, keep imports opt-in and verify duplicate/tenant behavior before re-enabling.
 
 ## Check prerequisites
 
@@ -85,6 +97,7 @@ npm test -- --watch=false
 npm run build
 
 Set-Location ..\backend\spring-boot-app
+set JAVA_TOOL_OPTIONS=-Duser.timezone=UTC
 .\mvnw.cmd test
 
 Set-Location ..\..\ml-service

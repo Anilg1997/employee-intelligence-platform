@@ -4,7 +4,7 @@
 
 Nexora Technologies is a **fictional company** used for this engineering portfolio. This repository is not an internal system of a real employer. It evolves the existing Employee Intelligence Platform; it does not replace it with a new application.
 
-> **Engineering status — reviewed 24 October 2026:** production-oriented, not production-ready. Backend migration/startup wiring, nullable employee search, the promotion request contract, and secure navigation have regression fixes. PostgreSQL integration tests verify fresh migration, a V3-to-V4 upgrade, and selected tenant-scoped reads using isolated schemas. Existing deployment databases, real OIDC login, and full-stack/container operation still require verification. See [Limitations](#limitations) before running a demonstration.
+> **Engineering status — reviewed 22 December 2026:** Docker Compose, PostgreSQL/pgvector, FastAPI ML, Spring Boot, Angular, RAG, MCP, and the live Employee 360/risk flow have been exercised locally. The backend suite passes 128 tests. Ollama/RAG is live; the LangChain4j agent is live after the Ollama runner is warm. Real OIDC identity, production deployment, and multi-user MCP caller identity remain outstanding. See [Limitations](#limitations) before running a demonstration.
 
 Status vocabulary used throughout:
 
@@ -36,11 +36,11 @@ The platform brings those concerns into a common workflow: find an employee, ins
 | Attrition Prediction | IMPLEMENTED | Validated FastAPI and Spring contracts, persisted classifier/threshold inference, bounded upstream timeouts, prediction metadata/audit, model limitations, authorization, and accessible Angular loading/error/decision-support states |
 | Salary Prediction | IMPLEMENTED | Leakage-safe random-forest regression with aligned Java/FastAPI contracts, strict ranges, artifact metadata/metrics/limitations, bounded upstream handling, audit metadata, and accessible Angular states |
 | Performance Prediction | IMPLEMENTED | Leakage-safe classifier with strict Java/FastAPI contracts, class-probability validation, artifact metadata/metrics/limitations, audit metadata, bounded failures, and accessible Angular distribution/decision-support states |
-| Promotion Prediction | IN PROGRESS | Strict deterministic rule-based readiness contract, threshold/rule consistency validation, artifact safeguards, audit metadata, and accessible Angular states; Java Maven verification remains pending in the current environment |
-| Workforce Risk Intelligence | IN PROGRESS | Deterministic, non-calibrated composite with formula/version metadata, LOW/MEDIUM/HIGH interpretation, provenance, limitation deduplication, audit metadata, and accessible Angular states; Java verification remains pending in the current environment |
-| HR Knowledge Assistant / RAG | IN PROGRESS | Document ingestion, semantic retrieval, answer/source contract; live and security validation remain |
-| Agentic AI | IN PROGRESS | LangChain4j tool registration and agent endpoint |
-| MCP | IN PROGRESS | Seven tools map to existing Spring endpoints; opt-in Compose packaging, fixed upstream configuration, bounded timeouts, and capability filtering are available; local SDK/protocol handshake is verified, while caller-specific identity, tool auditing, and production deployment verification remain |
+| Promotion Prediction | IMPLEMENTED | Deterministic rule-based readiness contract, threshold/rule consistency validation, artifact metadata, audit metadata, and accessible Angular states; live Spring/FastAPI contract verified |
+| Workforce Risk Intelligence | IMPLEMENTED | Live deterministic composite with formula/version metadata, LOW/MEDIUM/HIGH interpretation, provenance, limitation deduplication, and bounded 360/risk UI |
+| HR Knowledge Assistant / RAG | IMPLEMENTED | Document ingestion, hybrid semantic retrieval, source/similarity contract, Ollama chat/embeddings, and live policy answer verification; quality and adversarial validation remain ongoing |
+| Agentic AI | IMPLEMENTED | LangChain4j tool registration and live warm Ollama endpoint verified; employee, attrition, and HR policy tools are registered with a 120-second execution budget and 8-call limit; cold-start timing and broader adversarial/tool coverage remain |
+| MCP | IMPLEMENTED | Seven tools map to existing Spring endpoints; local SDK/streamable HTTP handshake, employee retrieval, role filtering, bounded timeouts, and loopback deployment verified; caller-specific identity remains outstanding |
 | AI Reports / Real-Time Alerts | IN PROGRESS | Tenant-scoped persisted employee/department/workforce reports, report UI, status, limitations, and human-review state exist; AI generation, progress events, and real domain producers remain |
 | Audit | IN PROGRESS | Selected events, persistence, paged reads and UI; coverage/durability incomplete |
 | AI Governance | IN PROGRESS | Version/limitation metadata and decision-support disclosures; review/override workflow planned |
@@ -802,11 +802,11 @@ Each capability change must update its row, affected API/setup/environment secti
 | --- | --- | --- |
 | 0:00–1:00 | Explain fictional Nexora and show the current architecture | Call out local/demo mode; do not demonstrate a nonexistent login flow |
 | 1:00–2:15 | Search/filter/page employees and inspect the dashboard | Values must come from the existing dataset, not decorative statistics |
-| 2:15–3:15 | Open Employee 360 | Explain that history/timeline completion remains outstanding |
+| 2:15–3:15 | Open Employee 360 | Live risk summary and employee context are verified; audit timeline breadth remains bounded |
 | 3:15–4:15 | Request attrition and salary estimates | Discuss provenance, units, thresholds, uncertainty and human review |
-| 4:15–5:00 | Explain performance and promotion/risk design | Promotion API tests pass, but preflight the live composite flow and discuss the missing promotion label |
-| 5:00–6:15 | Ask an HR policy question and inspect sources/scores | Only if ingestion and Ollama are verified; distinguish citation from answer correctness |
-| 6:15–7:15 | Exercise an agent question or an MCP tool | Only after runtime verification; the current Java tools are not an MCP-backed workflow |
+| 4:15–5:00 | Explain performance and promotion/risk design | Live deterministic promotion/risk flows are available; promotion is not a learned outcome |
+| 5:00–6:15 | Ask an HR policy question and inspect sources/scores | Verified through live Ollama/pgvector RAG; distinguish citation from answer correctness |
+| 6:15–7:15 | Exercise an agent question or an MCP tool | Warm Ollama before the agent demo; MCP caller identity and public deployment remain out of scope |
 | 7:15–8:15 | Inspect selected audit events and HTTP authorization tests | Explain incomplete correlation/coverage and mock-JWT scope |
 | 8:15–10:00 | Discuss failures, trade-offs and the next phase | Real-time alerts, reports and observability dashboards are roadmap items, not live demonstrations |
 

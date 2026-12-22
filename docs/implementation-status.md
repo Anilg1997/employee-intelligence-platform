@@ -1,8 +1,8 @@
 # Project Implementation Status
 
-**Last updated:** 2026-10-25
-**Current phase:** Phase 1 — Repository inspection and project foundation
-**Repository:** `C:\Users\Lenovo\employee-intelligence-platform`
+**Last updated:** 2026-12-22
+**Current phase:** Local full-stack verification and remaining hardening
+**Repository:** `C:\Users\LENOVO\Downloads\projects\employee-intelligence-platform`
 
 ---
 
@@ -22,15 +22,46 @@
 
 ---
 
-## Phase 2 checklist (next)
+## Local verification completed
 
-- [ ] Validate docker-compose configuration
-- [ ] Prepare Windows PowerShell setup/startup/health-check/shutdown scripts
-- [ ] Verify PostgreSQL container health
-- [ ] Verify FastAPI container health
-- [ ] Verify Spring Boot management endpoint readiness
-- [ ] Document Ollama manual model installation
-- [ ] Document Kafka opt-in profile
+- [x] Validate Docker Compose core configuration
+- [x] Start PostgreSQL/pgvector through Compose
+- [x] Start FastAPI ML service and verify `/ready`
+- [x] Start Spring Boot and verify management readiness
+- [x] Mount and verify all model artifacts
+- [x] Import 1,470 employee records from the bundled CSV
+- [x] Verify Employee search, Employee 360, and composite risk
+- [x] Verify salary proxy and salary model response
+- [x] Verify RAG ingestion and grounded policy answers
+- [x] Verify Ollama chat and embedding execution
+- [x] Verify MCP Streamable HTTP handshake and HR role tool access
+- [x] Run backend Maven suite with Java 21 and UTC timezone
+- [x] Run Angular unit suite and production build
+
+### Latest evidence — 22 December 2026
+
+- Docker Compose core stack: PostgreSQL, ML, Spring, and MCP containers healthy
+- FastAPI `/ready`: all attrition, salary, performance, and promotion models ready
+- Spring readiness: `UP`
+- Employee search: 1,470 imported records available
+- Employee 360: live `200` response with attrition, performance, promotion, and composite risk
+- Salary prediction proxy: live `200` response
+- RAG: live `200` grounded policy response with source citations
+- Agent: live warm-run `200` response with a 120-second execution timeout
+- MCP: Streamable HTTP tools listed; employee retrieval verified under an HR role
+- Backend focused suite: 27 tests passed
+- Backend complete suite: 128 tests passed
+- Frontend unit suite: 108 tests passed
+- Frontend production build: passed
+
+## Remaining verification
+
+- [ ] Verify promotion and performance live Spring endpoints through the complete UI matrix
+- [ ] Complete caller-specific MCP identity propagation and audit
+- [ ] Complete real OIDC login/callback/refresh/logout verification
+- [ ] Complete Kafka broker/DLQ/replay demonstrations
+- [ ] Complete production deployment and external database verification
+- [ ] Complete adversarial RAG/agent security testing
 
 ---
 
@@ -122,30 +153,28 @@ Model artifacts (JSON-only):
 
 ## Known issues and gaps (Phase 1 findings)
 
-### Frontend test execution
+### Frontend verification
 
-- `npx ng test --watch=false` in `frontend/` reported **77 tests passed across 26 files** but surfaced **6 worker timeout errors** during fork startup.
-- These are environment/pool startup flakes, not assertion failures in the passing files.
-- The frontend build (`ng build`) has previously completed and produced `frontend/dist/frontend`.
+- Angular unit suite: **108 tests passed**
+- Angular production build: **passed**
+- Playwright Chromium evidence capture: **passed**
+- Canvas warnings in unit tests are jsdom environment limitations, not assertion failures.
 
-### Backend test execution
+### Backend verification
 
-- Backend Maven tests did not complete within the observation window this session; prior repo evidence (README) reports **76 backend tests passed** including Flyway migration upgrade, notification contract/consumer, PostgreSQL tenant isolation, SSE cursor, and HTTP authorization coverage.
-- Test layout:
-  - `src/test/java/com/employeeintelligence/api/` — controller, service, dto, config, exception, notification, agent tests
-  - `src/test/java/com/employeeintelligence/security/` — authorization, HTTP authorization, tenant context tests
-  - `src/test/java/com/employeeintelligence/service/` — service-layer tests
-  - `src/test/java/com/employeeintelligence/infrastructure/` — integration proofs (`InfrastructureContainersIT`, `DashboardGraphQlProofTest`, `InternalGrpcProofTest`)
+- Backend Maven suite: **128 tests passed**, **0 failures**, **0 errors**
+- Verified with Java 21 and `JAVA_TOOL_OPTIONS=-Duser.timezone=UTC`
+- Live Compose verification confirmed PostgreSQL, FastAPI, Spring readiness, 1,470 imported employees, Employee 360, salary proxy, RAG, MCP, and Ollama.
 
 ### Architecture gaps relative to target
 
 - No identity service or invitation/registration flow yet
 - No dedicated API gateway
 - No microservice extraction yet (modular monolith today)
-- MCP server exists but has hard-coded backend URL and no caller token/tenant propagation
+- MCP server exists with environment-configured backend URL, role capability filtering, bounded calls and loopback binding; caller token/tenant propagation is still not per-user
 - Kafka is opt-in; domain event producers and broker operations incomplete
-- RAG/agent live integration and security validation incomplete
-- Promotion and risk intelligence Java Maven verification pending in the current environment
+- RAG live Ollama/pgvector retrieval is verified; adversarial security and retrieval quality evaluation remain incomplete
+- Promotion, performance and risk live model proxy flows are implemented; promotion remains rules-based and risk is non-calibrated
 - No complete OIDC login/callback/refresh/logout flow in the frontend
 - Frontend role-specific portals are partially routed; manager/HR/admin/executive differentiated dashboards still need completion
 
