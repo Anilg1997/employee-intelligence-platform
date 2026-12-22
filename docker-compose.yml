@@ -44,10 +44,11 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private environment or ignored .env file}
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       ML_SERVICE_URL: http://ml-service:8000
+      ML_MODELS_DIRECTORY: /app/models
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
       OUTBOX_PUBLISHER_ENABLED: ${OUTBOX_PUBLISHER_ENABLED:-false}
-      EMPLOYEE_IMPORT_ENABLED: ${EMPLOYEE_IMPORT_ENABLED:-false}
-      EMPLOYEE_IMPORT_FILE: ${EMPLOYEE_IMPORT_FILE:-}
+      EMPLOYEE_IMPORT_ENABLED: ${EMPLOYEE_IMPORT_ENABLED:-true}
+      EMPLOYEE_IMPORT_FILE: ${EMPLOYEE_IMPORT_FILE:-/app/data/raw/employee_data.csv}
       RAG_INGESTION_DIRECTORY: /app/documents
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-llama3.2}
@@ -57,6 +58,8 @@ services:
       - "127.0.0.1:${BACKEND_MANAGEMENT_PORT:-8081}:8081"
     volumes:
       - ./documents:/app/documents:ro
+      - ./ml-service/models:/app/models:ro
+      - ./ml-service/data/raw:/app/data/raw:ro
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--show-error", "--max-time", "4", "http://localhost:8081/actuator/health/readiness"]
       interval: 15s
